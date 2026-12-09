@@ -1,0 +1,136 @@
+// All places live here so they can later move to a JSON file or API
+// without touching any component. `rating: null` means "not rated yet".
+export const places = [
+  {
+    id: 1,
+    slug: 'the-hazelnut-factory',
+    name: 'The Hazelnut Factory',
+    category: 'Cafe',
+    area: 'Civil Lines, Kanpur',
+    rating: null,
+    coords: [26.47834990085343, 80.34786768895468],
+    description: 'Matcha, slow mornings and main-character energy.',
+    image: 'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=800&q=85',
+    tag: 'THE MATCHA GIRL',
+  },
+  {
+    id: 2,
+    slug: 'the-reading-room',
+    name: 'The Reading Room',
+    category: 'Study',
+    area: 'Govind Nagar, Kanpur',
+    rating: 4.7,
+    coords: [26.483, 80.33],
+    description: 'For locked-in study dates and romanticising your routine.',
+    image: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=800&q=85',
+    tag: 'LOCK IN, BABE',
+  },
+  {
+    id: 3,
+    slug: 'little-fern-cafe',
+    name: 'Little Fern Café',
+    category: 'Nature',
+    area: 'Green Park, Kanpur',
+    rating: 4.9,
+    coords: [26.465, 80.34],
+    description: 'A little green escape when the city gets too loud.',
+    image: 'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=800&q=85',
+    tag: 'TOUCH GRASS',
+  },
+  {
+    id: 4,
+    slug: 'sunday-crumbs',
+    name: 'Sunday Crumbs',
+    category: 'Cafe',
+    area: 'Mall Road, Kanpur',
+    rating: 4.6,
+    coords: [26.48, 80.36],
+    description: 'Pastries, pretty plates and absolutely no rush.',
+    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=85',
+    tag: 'A LITTLE TREAT',
+  },
+  {
+    id: 5,
+    slug: 'canvas-and-coffee',
+    name: 'Canvas & Coffee',
+    category: 'Study',
+    area: 'Swaroop Nagar, Kanpur',
+    rating: 4.8,
+    coords: [26.47, 80.32],
+    description: 'Bring your journal, your laptop and your big ideas.',
+    image: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=800&q=85',
+    tag: 'CREATIVE ENERGY',
+  },
+  {
+    id: 6,
+    slug: 'botanica-garden-bistro',
+    name: 'Botanica Garden Bistro',
+    category: 'Nature',
+    area: 'Tilak Nagar, Kanpur',
+    rating: 4.9,
+    coords: [26.46, 80.335],
+    description: 'Leafy corners and a little break from everything.',
+    image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=85',
+    tag: 'SOFT LIFE',
+  },
+  {
+    id: 7,
+    slug: 'aviary',
+    name: 'Aviary',
+    category: 'Cafe',
+    area: 'Kanpur',
+    rating: null,
+    coords: [26.464390800524253, 80.30362822710067],
+    description: 'Your next pretty little coffee date.',
+    image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=85',
+    tag: 'COFFEE & CATCH-UPS',
+  },
+  {
+    id: 8,
+    slug: 'seezen',
+    name: 'Seezen',
+    category: 'Cafe',
+    area: 'Civil Lines, Kanpur',
+    rating: null,
+    coords: [26.485534530819166, 80.33988843593976],
+    description: 'Slow sips, good company, softer mornings.',
+    image: 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=85',
+    tag: 'SLOW MORNING CLUB',
+  },
+  {
+    id: 9,
+    slug: 'sidewalk',
+    name: 'Sidewalk',
+    category: 'Cafe',
+    area: 'Swaroop Nagar, Kanpur',
+    rating: null,
+    coords: [26.48610584103369, 80.31813849454213],
+    description: 'A little city stroll deserves a café stop.',
+    image: 'https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=800&q=85',
+    tag: 'MEET ME HERE',
+  },
+];
+
+export const categories = [
+  { value: 'All', label: '✳ Everything' },
+  { value: 'Cafe', label: '♡ Café hopping' },
+  { value: 'Study', label: '✎ Study dates' },
+  { value: 'Nature', label: '❀ Green escapes' },
+];
+
+// The four "Pick your vibe" cards. `category: 'All'` also clears the search.
+export const vibes = [
+  { icon: '☕', name: 'Coffee & catch-ups', caption: 'The gossip needs a location.', category: 'Cafe' },
+  { icon: '✎', name: 'Academic weapon', caption: 'Lock in, look cute.', category: 'Study' },
+  { icon: '❀', name: 'Soft-life escape', caption: 'Touch grass, romanticise everything.', category: 'Nature' },
+  { icon: '♡', name: 'Solo date era', caption: 'Your own favourite company.', category: 'All' },
+];
+
+export const sortOptions = [
+  { value: 'curated', label: 'Curated' },
+  { value: 'rating', label: 'Top rated' },
+  { value: 'distance', label: '◎ Nearest' },
+];
+
+export const MAP_CENTER = [26.474, 80.35];
+export const MAP_ZOOM = 13;

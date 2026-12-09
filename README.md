@@ -1,26 +1,42 @@
+# Matcha Maps ✳
 
-# 🌿 Matcha Maps
+A little guide to cute cafés, study spots and green escapes in Kanpur.
+React 19 + Vite + react-leaflet.
 
-Aesthetic café discovery across India.
+## Run it
 
-Matcha Maps helps users discover cafés based on location, budget, ratings, and vibe.
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # production build in dist/
+npm run lint
+```
 
-## Tech Stack
+## Project structure
 
-- Frontend: React + Vite
-- Backend: Python + FastAPI
-- Database: PostgreSQL
-- Maps: Leaflet + OpenStreetMap
+```
+src/
+  data/places.js          places, categories, vibes, map defaults  <- edit content here
+  components/             Navbar, Hero, VibeGrid, ExploreSection, PlaceCard, MapSection, Footer
+  hooks/
+    useSavedPlaces.js     saved hearts, persisted in localStorage
+    useGeolocation.js     "near me" (only asks for location on a user click)
+  utils/
+    filters.js            search / category / saved filtering + sorting
+    distance.js           haversine distance + "700 m away" formatting
+    maps.js               Google Maps directions URL
+    scroll.js             reduced-motion-aware scrolling + focusing a card
+  App.jsx                 state + wiring only
+```
 
-## Team Structure
+## Adding a place
 
-- Frontend Team: 2 members
-- Backend Team: 2 members
+Add an object to `src/data/places.js`. `coords` is `[lat, lng]`; use `rating: null`
+for places that aren't rated yet (they show a "New" badge).
+Use a unique `image` for each place.
 
-## Project Status
+## Next up
 
-Milestone 1: Repository setup and frontend development.
-
-## Getting Started
-
-Setup instructions will be added as development progresses.
+A place detail drawer, richer data (hours, price, wifi/outlets), verified coordinates and
+photos, image optimisation, merging the overlapping rules in `App.css`, and a production tile
+provider (OpenStreetMap's public tiles are for demos only).
