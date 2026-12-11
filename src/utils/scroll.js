@@ -1,4 +1,4 @@
-const prefersReducedMotion = () =>
+export const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Smooth scrolling, unless the person has asked their device to reduce motion. */

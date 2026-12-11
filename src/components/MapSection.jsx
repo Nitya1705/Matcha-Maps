@@ -5,23 +5,63 @@ import 'leaflet/dist/leaflet.css';
 import { MAP_CENTER, MAP_ZOOM } from '../data/places';
 import { directionsUrl } from '../utils/maps';
 import { formatDistance } from '../utils/distance';
+import { prefersReducedMotion } from '../utils/scroll';
 
-const cherryPin = L.divIcon({
-  className: 'cherry-map-pin',
-  html: '<span class="cherry-pin-inner">✳</span>',
-  iconSize: [34, 42],
-  iconAnchor: [17, 38],
-  popupAnchor: [0, -38],
-});
+const createMatchaPin = (isActive = false) =>
+  L.divIcon({
+    className: isActive ? 'matcha-map-pin active' : 'matcha-map-pin',
+    html: '<span class="matcha-pin-inner"><span class="matcha-pin-glyph">✳</span></span>',
+    iconSize: isActive ? [38, 46] : [34, 42],
+    iconAnchor: isActive ? [19, 42] : [17, 38],
+    popupAnchor: [0, isActive ? -42 : -38],
+  });
 
-// `nonce` changes on every "show me this place" click, so choosing the same
-// place again (after panning away) still re-centres the map.
-function MapFocus({ coords, nonce }) {
+const matchaPin = createMatchaPin(false);
+const matchaPinActive = createMatchaPin(true);
+
+// `nonce` changes on every place selection, so choosing the same place again
+// (after panning away) still re-centres the map and synchronizes its popup.
+function MapFocus({ focus, markerRefs }) {
   const map = useMap();
+  const focusId = focus?.id ?? null;
+  const focusCoords = focus?.coords ?? null;
+  const focusNonce = focus?.nonce ?? 0;
 
   useEffect(() => {
-    if (coords) map.flyTo(coords, 15, { duration: 1.2 });
-  }, [coords, nonce, map]);
+    if (!focusCoords || focusId == null) {
+      map.closePopup();
+      return undefined;
+    }
+
+    const openTargetPopup = () => {
+      const marker = markerRefs.current[focusId];
+      if (marker && !marker.isPopupOpen()) {
+        marker.openPopup();
+      }
+    };
+
+    const targetZoom = Math.max(map.getZoom(), 15);
+    const alreadyFocused =
+      map.getCenter().distanceTo(focusCoords) < 25 && map.getZoom() >= 15;
+
+    if (alreadyFocused) {
+      openTargetPopup();
+      return undefined;
+    }
+
+    if (prefersReducedMotion()) {
+      map.setView(focusCoords, targetZoom, { animate: false });
+      openTargetPopup();
+      return undefined;
+    }
+
+    map.once('moveend', openTargetPopup);
+    map.flyTo(focusCoords, targetZoom, { duration: 1.0 });
+
+    return () => {
+      map.off('moveend', openTargetPopup);
+    };
+  }, [focusId, focusCoords, focusNonce, markerRefs, map]);
 
   return null;
 }
@@ -42,14 +82,16 @@ function FitToResults({ places }) {
     lastKey.current = key;
 
     if (places.length === 0) return;
+    const reduceMotion = prefersReducedMotion();
     if (places.length === 1) {
-      map.flyTo(places[0].coords, 15, { duration: 0.8 });
+      if (reduceMotion) map.setView(places[0].coords, 15, { animate: false });
+      else map.flyTo(places[0].coords, 15, { duration: 0.8 });
       return;
     }
 
     const bounds = L.latLngBounds(places.map((place) => place.coords));
     const options = { padding: [50, 50], maxZoom: 15 };
-    if (isFirstFit) map.fitBounds(bounds, { ...options, animate: false });
+    if (isFirstFit || reduceMotion) map.fitBounds(bounds, { ...options, animate: false });
     else map.flyToBounds(bounds, { ...options, duration: 0.8 });
   }, [key, places, map]);
 
@@ -58,6 +100,7 @@ function FitToResults({ places }) {
 
 export default function MapSection({
   places,
+  selectedId,
   focus,
   userPosition,
   markerRefs,
@@ -77,7 +120,7 @@ export default function MapSection({
             might be closer than you think.
           </p>
         </div>
-        <div className="map-location-stamp">
+        <div className="map-location-stamp" aria-hidden="true">
           <span>THE LOCAL</span>
           <span>HOT SPOT</span>
           <span>FINDER ✳</span>
@@ -97,14 +140,13 @@ export default function MapSection({
           />
 
           <FitToResults places={places} />
-
-          {focus && <MapFocus coords={focus.coords} nonce={focus.nonce} />}
+          <MapFocus focus={focus} markerRefs={markerRefs} />
 
           {userPosition && (
             <CircleMarker
               center={userPosition}
               radius={8}
-              pathOptions={{ color: '#fff', weight: 3, fillColor: '#c74750', fillOpacity: 1 }}
+              pathOptions={{ color: '#fffdf8', weight: 3, fillColor: '#3f5a3c', fillOpacity: 1 }}
             >
               <Tooltip direction="top" offset={[0, -8]}>
                 You're here
@@ -112,55 +154,59 @@ export default function MapSection({
             </CircleMarker>
           )}
 
-          {places.map((place) => (
-            <Marker
-              key={place.id}
-              position={place.coords}
-              icon={cherryPin}
-              ref={(element) => {
-                if (element) markerRefs.current[place.id] = element;
-                else delete markerRefs.current[place.id];
-              }}
-              eventHandlers={{ click: () => onMarkerClick(place) }}
-            >
-              <Popup>
-                <div className="map-popup-content">
-                  <span className="popup-eyebrow">A LITTLE SPOT TO LOVE ✳</span>
-                  <strong>{place.name}</strong>
-                  <p className="popup-area">
-                    ↗ {place.area}
-                    {place.distance != null && (
-                      <span className="popup-distance">{formatDistance(place.distance)}</span>
-                    )}
-                  </p>
-                  <div className="popup-bottom">
-                    {place.rating ? (
-                      <span className="popup-rating">★ {place.rating}</span>
-                    ) : (
-                      <span className="popup-note">new to the guide ♡</span>
-                    )}
-                    <span className="popup-links">
-                      <button
-                        type="button"
-                        className="popup-list-link"
-                        onClick={() => onShowInList(place)}
-                      >
-                        In the list ↑
-                      </button>
-                      <a
-                        className="popup-directions"
-                        href={directionsUrl(place.coords)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Directions ↗
-                      </a>
-                    </span>
+          {places.map((place) => {
+            const isSelected = place.id === selectedId;
+            return (
+              <Marker
+                key={place.id}
+                position={place.coords}
+                icon={isSelected ? matchaPinActive : matchaPin}
+                zIndexOffset={isSelected ? 500 : 0}
+                ref={(element) => {
+                  if (element) markerRefs.current[place.id] = element;
+                  else delete markerRefs.current[place.id];
+                }}
+                eventHandlers={{ click: () => onMarkerClick(place) }}
+              >
+                <Popup>
+                  <div className="map-popup-content">
+                    <span className="popup-eyebrow">A LITTLE SPOT TO LOVE ✳</span>
+                    <strong>{place.name}</strong>
+                    <p className="popup-area">
+                      <span aria-hidden="true">↗</span> {place.area}
+                      {place.distance != null && (
+                        <span className="popup-distance">{formatDistance(place.distance)}</span>
+                      )}
+                    </p>
+                    <div className="popup-bottom">
+                      {place.rating ? (
+                        <span className="popup-rating">★ {place.rating}</span>
+                      ) : (
+                        <span className="popup-note">new to the guide ♡</span>
+                      )}
+                      <span className="popup-links">
+                        <button
+                          type="button"
+                          className="popup-list-link"
+                          onClick={() => onShowInList(place)}
+                        >
+                          In the list ↑
+                        </button>
+                        <a
+                          className="popup-directions"
+                          href={directionsUrl(place.coords)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Directions ↗
+                        </a>
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </Popup>
-            </Marker>
-          ))}
+                </Popup>
+              </Marker>
+            );
+          })}
         </MapContainer>
       </div>
 

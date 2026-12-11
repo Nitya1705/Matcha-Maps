@@ -11,9 +11,12 @@ const locationMessages = {
 
 export default function ExploreSection({
   places,
+  query = '',
   savedOnly,
   category,
   onCategoryChange,
+  onClearSearch,
+  onResetFilters,
   sortBy,
   onSortChange,
   locationStatus,
@@ -24,16 +27,20 @@ export default function ExploreSection({
   onShowOnMap,
 }) {
   const locationMessage = locationMessages[locationStatus];
+  const trimmedQuery = query.trim();
 
   return (
     <section className="explore-section" id="explore">
       <div className="section-heading">
         <div>
-          <span className="eyebrow">CONSIDER THIS YOUR SIGN</span>
-          <h2>Spots worth the outfit.</h2>
+          <span className="eyebrow">
+            {savedOnly ? 'YOUR SAVED COLLECTION' : 'CONSIDER THIS YOUR SIGN'}
+          </span>
+          <h2>{savedOnly ? 'Places you saved.' : 'Spots worth the outfit.'}</h2>
         </div>
         <span className="results-count" aria-live="polite">
-          {places.length} little finds ♡
+          {places.length} {savedOnly ? 'saved' : 'little'}{' '}
+          {places.length === 1 ? 'find' : 'finds'} ♡
         </span>
       </div>
 
@@ -75,6 +82,17 @@ export default function ExploreSection({
         )}
       </div>
 
+      {trimmedQuery && (
+        <div className="search-active-bar" role="status">
+          <span>
+            Showing results for <strong>“{trimmedQuery}”</strong>
+          </span>
+          <button type="button" className="search-reset-btn" onClick={onClearSearch}>
+            Clear search ×
+          </button>
+        </div>
+      )}
+
       <div className="places-grid">
         {places.length > 0 ? (
           places.map((place, index) => (
@@ -90,11 +108,21 @@ export default function ExploreSection({
             />
           ))
         ) : (
-          <p className="no-results">
-            {savedOnly
-              ? 'Nothing saved yet. Tap the ♡ on a spot to keep it here.'
-              : 'No matches, babe. Try another vibe ♡'}
-          </p>
+          <div className="no-results" role="status">
+            <p className="no-results-title">No places found</p>
+            <p className="no-results-copy">
+              {savedOnly && !trimmedQuery
+                ? 'Nothing saved yet. Tap the ♡ on a spot to keep it here.'
+                : trimmedQuery
+                  ? `We couldn’t find any spots matching “${trimmedQuery}”.`
+                  : 'No spots match this category right now.'}
+            </p>
+            {(trimmedQuery || category !== 'All' || savedOnly) && (
+              <button type="button" className="search-reset-btn" onClick={onResetFilters}>
+                Show all places
+              </button>
+            )}
+          </div>
         )}
       </div>
     </section>

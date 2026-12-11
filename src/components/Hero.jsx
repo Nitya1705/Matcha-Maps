@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 const photos = [
   {
     className: 'hero-photo-one',
@@ -19,7 +21,15 @@ const photos = [
   },
 ];
 
-export default function Hero({ query, onQueryChange }) {
+export default function Hero({ query, resultCount, onQueryChange, onSearchSubmit }) {
+  const [failedPhotos, setFailedPhotos] = useState({});
+  const trimmedQuery = query.trim();
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    onSearchSubmit?.();
+  }
+
   return (
     <header className="hero-section" id="home">
       <div className="hero-content">
@@ -33,7 +43,7 @@ export default function Hero({ query, onQueryChange }) {
 
         <p>Cute little places, coffee dates and corners of the city that just get you.</p>
 
-        <div className="search-bar-container">
+        <form className="search-bar-container" role="search" onSubmit={handleSubmit}>
           <span aria-hidden="true">⌕</span>
           <input
             type="search"
@@ -44,6 +54,7 @@ export default function Hero({ query, onQueryChange }) {
           />
           {query && (
             <button
+              type="button"
               className="clear-search"
               onClick={() => onQueryChange('')}
               aria-label="Clear search"
@@ -51,15 +62,54 @@ export default function Hero({ query, onQueryChange }) {
               ×
             </button>
           )}
-        </div>
+        </form>
 
-        <div className="hero-note">a little treat for your location-sharing era ♡</div>
+        {trimmedQuery ? (
+          <div className="hero-search-status" aria-live="polite">
+            {resultCount > 0 ? (
+              <button
+                type="button"
+                className="hero-results-btn"
+                onClick={onSearchSubmit}
+              >
+                {resultCount} {resultCount === 1 ? 'place' : 'places'} found for “{trimmedQuery}” —
+                View results <span aria-hidden="true">↓</span>
+              </button>
+            ) : (
+              <span className="hero-no-match">
+                No places found for “{trimmedQuery}”.{' '}
+                <button
+                  type="button"
+                  className="hero-clear-link"
+                  onClick={() => onQueryChange('')}
+                >
+                  Clear search
+                </button>
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="hero-note">a little treat for your location-sharing era ♡</div>
+        )}
       </div>
 
       <div className="hero-photo-strip">
         {photos.map((photo) => (
           <div key={photo.className} className={`hero-photo ${photo.className}`}>
-            <img src={photo.src} alt={photo.alt} />
+            {failedPhotos[photo.className] ? (
+              <div className="hero-photo-fallback" aria-hidden="true">
+                ✳
+              </div>
+            ) : (
+              <img
+                src={photo.src}
+                alt={photo.alt}
+                decoding="async"
+                onError={() =>
+                  setFailedPhotos((prev) => ({ ...prev, [photo.className]: true }))
+                }
+              />
+            )}
             <span>{photo.caption}</span>
           </div>
         ))}

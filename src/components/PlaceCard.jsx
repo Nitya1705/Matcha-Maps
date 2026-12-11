@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react';
 import { directionsUrl } from '../utils/maps';
 import { formatDistance } from '../utils/distance';
+
+const PIN_ASPECT_RATIOS = ['4 / 5', '3 / 4', '1 / 1', '5 / 4', '4 / 5', '3 / 4', '5 / 6', '1 / 1', '4 / 5'];
 
 export default function PlaceCard({
   place,
@@ -10,84 +13,112 @@ export default function PlaceCard({
   onToggleSave,
   onShowOnMap,
 }) {
+  const [imageError, setImageError] = useState(false);
+  const [isPopping, setIsPopping] = useState(false);
+
+  const ratioIndex =
+    typeof place.id === 'number'
+      ? Math.abs(place.id) % PIN_ASPECT_RATIOS.length
+      : index % PIN_ASPECT_RATIOS.length;
+  const aspectRatio = place.aspectRatio ?? PIN_ASPECT_RATIOS[ratioIndex];
+
+  useEffect(() => {
+    if (!isPopping) return undefined;
+    const timer = window.setTimeout(() => setIsPopping(false), 380);
+    return () => window.clearTimeout(timer);
+  }, [isPopping]);
+
+  function handleSaveClick() {
+    setIsPopping(!saved);
+    onToggleSave(place.id);
+  }
+
   return (
     <article
       id={`place-${place.id}`}
       className={`place-card ${selected ? 'selected' : ''}`}
-      onClick={() => onSelect(place)}
+      style={{ '--card-delay': `${Math.min(index, 8) * 45}ms` }}
     >
-      <div className="card-image-wrapper">
-        <img src={place.image} alt={place.name} loading={index > 2 ? 'lazy' : 'eager'} />
+      <div className="card-image-wrapper" style={{ aspectRatio }}>
+        {imageError || !place.image ? (
+          <div className="card-image-fallback" aria-hidden="true">
+            <span className="fallback-mark">✳</span>
+            <p>{place.name}</p>
+            <small>{place.category}</small>
+          </div>
+        ) : (
+          <img
+            src={place.image}
+            alt={place.name}
+            loading={index > 2 ? 'lazy' : 'eager'}
+            decoding="async"
+            onError={() => setImageError(true)}
+          />
+        )}
+
+        <div className="card-image-overlay" aria-hidden="true" />
 
         <span className="card-category-tag">{place.category}</span>
 
         <button
-          className={`save-heart ${saved ? 'saved' : ''}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleSave(place.id);
-          }}
+          type="button"
+          className={`save-heart ${saved ? 'saved' : ''} ${isPopping ? 'pop' : ''}`}
+          onClick={handleSaveClick}
           aria-pressed={saved}
           aria-label={saved ? `Remove ${place.name} from saved places` : `Save ${place.name}`}
         >
           {saved ? '♥' : '♡'}
         </button>
 
-        <span className="card-rating-badge">{place.rating ? `★ ${place.rating}` : 'New'}</span>
+        <span className="card-rating-badge">
+          {place.rating ? `★ ${place.rating}` : 'New'}
+        </span>
       </div>
 
       <div className="card-details">
-        <div className="card-topline">
-          <span className="card-category">{place.tag}</span>
-          <span className="card-editorial-mark">MM. / 01</span>
-        </div>
+        {place.tag && <span className="card-category">{place.tag}</span>}
 
         <h3>
           <button
             type="button"
             className="card-title-btn"
             aria-pressed={selected}
-            onClick={(event) => {
-              event.stopPropagation();
-              onSelect(place);
-            }}
+            onClick={() => onSelect(place)}
           >
             {place.name}
           </button>
         </h3>
 
         <p className="card-area">
-          <span className="location-dot">↗</span> {place.area}
+          <span className="location-dot" aria-hidden="true">
+            ↗
+          </span>{' '}
+          <span>{place.area}</span>
           {place.distance != null && (
             <span className="card-distance">{formatDistance(place.distance)}</span>
           )}
         </p>
 
-        <p className="card-desc">{place.description}</p>
+        {place.description && <p className="card-desc">{place.description}</p>}
 
         <div className="card-bottom">
-          <span className="card-vibe-note">a place to romanticise life ♡</span>
-
           <div className="card-actions">
             <a
               className="view-map-link"
               href={directionsUrl(place.coords)}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(event) => event.stopPropagation()}
               aria-label={`Get directions to ${place.name} (opens Google Maps)`}
             >
-              Directions <span>↗</span>
+              Directions <span aria-hidden="true">↗</span>
             </a>
 
             <button
-              className="view-map-link"
-              onClick={(event) => {
-                event.stopPropagation();
-                onShowOnMap(place);
-              }}
+              type="button"
+              className="view-map-link view-map-btn"
+              onClick={() => onShowOnMap(place)}
             >
-              Take me there <span>↗</span>
+              Take me there <span aria-hidden="true">↗</span>
             </button>
           </div>
         </div>

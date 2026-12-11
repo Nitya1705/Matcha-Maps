@@ -49,16 +49,22 @@ export default function App() {
 
   // Derived, so a selection that gets filtered out can never leave a stale highlight.
   const selectedPlace = visiblePlaces.find((place) => place.id === selection.id) ?? null;
-  const focus = selectedPlace ? { coords: selectedPlace.coords, nonce: selection.nonce } : null;
+  const focus = selectedPlace
+    ? { id: selectedPlace.id, coords: selectedPlace.coords, nonce: selection.nonce }
+    : null;
 
   function selectPlace(place) {
     setSelection((previous) => ({ id: place.id, nonce: previous.nonce + 1 }));
-    markerRefs.current[place.id]?.openPopup();
   }
 
   function showOnMap(place) {
     selectPlace(place);
     scrollToSection('map');
+  }
+
+  function toggleSavedFilter() {
+    updateFilters((previous) => ({ savedOnly: !previous.savedOnly }));
+    scrollToSection('explore');
   }
 
   function changeSort(value) {
@@ -82,14 +88,14 @@ export default function App() {
       <Navbar
         savedCount={savedIds.length}
         savedOnly={filters.savedOnly}
-        onToggleSaved={() =>
-          updateFilters((previous) => ({ savedOnly: !previous.savedOnly }))
-        }
+        onToggleSaved={toggleSavedFilter}
       />
 
       <Hero
         query={filters.query}
+        resultCount={visiblePlaces.length}
         onQueryChange={(query) => updateFilters({ query })}
+        onSearchSubmit={() => scrollToSection('explore')}
       />
 
       <main>
@@ -97,9 +103,14 @@ export default function App() {
 
         <ExploreSection
           places={visiblePlaces}
+          query={filters.query}
           savedOnly={filters.savedOnly}
           category={filters.category}
           onCategoryChange={(category) => updateFilters({ category })}
+          onClearSearch={() => updateFilters({ query: '' })}
+          onResetFilters={() =>
+            updateFilters({ query: '', category: 'All', savedOnly: false })
+          }
           sortBy={activeSort}
           onSortChange={changeSort}
           locationStatus={geo.status}
@@ -112,6 +123,7 @@ export default function App() {
 
         <MapSection
           places={visiblePlaces}
+          selectedId={selectedPlace?.id ?? null}
           focus={focus}
           userPosition={geo.position}
           markerRefs={markerRefs}

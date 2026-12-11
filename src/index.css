@@ -9,12 +9,7 @@ body {
   margin: 0;
 }
 
-/* The centred, hairline-bordered page column. */
 #root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid #e9e0d6;
+  width: 100%;
   min-height: 100svh;
 }
