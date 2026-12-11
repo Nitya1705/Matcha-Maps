@@ -9,9 +9,11 @@ export default function PlaceCard({
   index,
   selected,
   saved,
+  inCollectionsCount = 0,
   onSelect,
   onToggleSave,
   onShowOnMap,
+  onOpenCollect,
 }) {
   const [imageError, setImageError] = useState(false);
   const [isPopping, setIsPopping] = useState(false);
@@ -119,6 +121,15 @@ export default function PlaceCard({
               onClick={() => onShowOnMap(place)}
             >
               Take me there <span aria-hidden="true">↗</span>
+            </button>
+
+            <button
+              type="button"
+              className={`view-map-link collect-link ${inCollectionsCount > 0 ? 'collected' : ''}`}
+              onClick={() => onOpenCollect(place)}
+              aria-label={`Save ${place.name} to a collection`}
+            >
+              {inCollectionsCount > 0 ? `Boards (${inCollectionsCount})` : '+ Board'}
             </button>
           </div>
         </div>

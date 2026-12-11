@@ -66,23 +66,35 @@ function MapFocus({ focus, markerRefs }) {
   return null;
 }
 
-// Re-frames the map whenever the *set* of visible places changes (search, category,
-// saved-only). Re-sorting keeps the same set, so it never moves the map.
-function FitToResults({ places }) {
+// Re-frames the map whenever the *set* of visible places or selected city changes.
+// Re-sorting keeps the same set, so it never moves the map.
+function FitToResults({ places, cityConfig }) {
   const map = useMap();
   const lastKey = useRef(null);
-  const key = places
+  const placesKey = places
     .map((place) => place.id)
     .sort((a, b) => a - b)
     .join(',');
+  const key = `${cityConfig?.value ?? 'All'}|${placesKey}`;
 
   useEffect(() => {
     if (lastKey.current === key) return;
     const isFirstFit = lastKey.current === null;
     lastKey.current = key;
 
-    if (places.length === 0) return;
     const reduceMotion = prefersReducedMotion();
+
+    if (places.length === 0) {
+      if (cityConfig?.coords) {
+        if (isFirstFit || reduceMotion) {
+          map.setView(cityConfig.coords, cityConfig.zoom ?? MAP_ZOOM, { animate: false });
+        } else {
+          map.flyTo(cityConfig.coords, cityConfig.zoom ?? MAP_ZOOM, { duration: 0.8 });
+        }
+      }
+      return;
+    }
+
     if (places.length === 1) {
       if (reduceMotion) map.setView(places[0].coords, 15, { animate: false });
       else map.flyTo(places[0].coords, 15, { duration: 0.8 });
@@ -93,18 +105,20 @@ function FitToResults({ places }) {
     const options = { padding: [50, 50], maxZoom: 15 };
     if (isFirstFit || reduceMotion) map.fitBounds(bounds, { ...options, animate: false });
     else map.flyToBounds(bounds, { ...options, duration: 0.8 });
-  }, [key, places, map]);
+  }, [key, places, cityConfig, map]);
 
   return null;
 }
 
 export default function MapSection({
   places,
+  cityConfig,
   selectedId,
   focus,
   userPosition,
   markerRefs,
   onMarkerClick,
+  onOpenDetail,
   onShowInList,
 }) {
   return (
@@ -128,6 +142,12 @@ export default function MapSection({
       </div>
 
       <div className="map-wrapper">
+        {places.length === 0 && (
+          <div className="map-empty-banner" role="status">
+            No mapped places to display for{' '}
+            <strong>{cityConfig?.label || 'this selection'}</strong>.
+          </div>
+        )}
         <MapContainer
           center={MAP_CENTER}
           zoom={MAP_ZOOM}
@@ -139,7 +159,7 @@ export default function MapSection({
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
-          <FitToResults places={places} />
+          <FitToResults places={places} cityConfig={cityConfig} />
           <MapFocus focus={focus} markerRefs={markerRefs} />
 
           {userPosition && (
@@ -185,6 +205,13 @@ export default function MapSection({
                         <span className="popup-note">new to the guide ♡</span>
                       )}
                       <span className="popup-links">
+                        <button
+                          type="button"
+                          className="popup-list-link"
+                          onClick={() => onOpenDetail(place)}
+                        >
+                          Details
+                        </button>
                         <button
                           type="button"
                           className="popup-list-link"

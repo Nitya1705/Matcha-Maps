@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 
-export default function Navbar({ savedCount, savedOnly, onToggleSaved }) {
+export default function Navbar({
+  savedCount,
+  collectionsCount,
+  savedOnly,
+  onToggleSaved,
+  onOpenCollections,
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -21,6 +27,16 @@ export default function Navbar({ savedCount, savedOnly, onToggleSaved }) {
       <div className="nav-links">
         <a href="#explore">The little guide</a>
         <a href="#map">Find us</a>
+        <button
+          type="button"
+          className="nav-boards-btn"
+          onClick={() => {
+            setMenuOpen(false);
+            onOpenCollections();
+          }}
+        >
+          Boards ({collectionsCount})
+        </button>
         <button
           type="button"
           className={`nav-save-btn ${savedOnly ? 'active' : ''}`}
@@ -53,6 +69,16 @@ export default function Navbar({ savedCount, savedOnly, onToggleSaved }) {
           <a href="#map" onClick={() => setMenuOpen(false)}>
             Find us
           </a>
+          <button
+            type="button"
+            className="mobile-nav-action"
+            onClick={() => {
+              setMenuOpen(false);
+              onOpenCollections();
+            }}
+          >
+            Collections & Boards ({collectionsCount})
+          </button>
         </div>
       )}
     </nav>

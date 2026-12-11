@@ -7,33 +7,81 @@ import VibeGrid from './components/VibeGrid';
 import ExploreSection from './components/ExploreSection';
 import MapSection from './components/MapSection';
 import Footer from './components/Footer';
+import PlaceDetailDrawer from './components/PlaceDetailDrawer';
+import CollectionsDrawer from './components/CollectionsDrawer';
 
-import { places } from './data/places';
+import { cities, places } from './data/places';
 import { useSavedPlaces } from './hooks/useSavedPlaces';
+import { useCollections } from './hooks/useCollections';
 import { useGeolocation } from './hooks/useGeolocation';
+import { distanceKm } from './utils/distance';
 import { filterPlaces, sortPlaces } from './utils/filters';
 import { revealCard, scrollToSection } from './utils/scroll';
 
+const INITIAL_FILTERS = {
+  query: '',
+  city: 'Kanpur',
+  category: 'All',
+  vibes: [],
+  amenities: [],
+  minRating: 'all',
+  savedOnly: false,
+};
+
 export default function App() {
-  const [filters, setFilters] = useState({
-    query: '',
-    category: 'All',
-    savedOnly: false,
-  });
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [sortBy, setSortBy] = useState('curated');
   // `nonce` bumps on every selection so the map re-centres even when the same place is picked twice.
   const [selection, setSelection] = useState({ id: null, nonce: 0 });
+  const [detailPlaceId, setDetailPlaceId] = useState(null);
+  const [activeCollectionId, setActiveCollectionId] = useState(null);
+  const [collectionsModal, setCollectionsModal] = useState({
+    open: false,
+    targetPlaceId: null,
+  });
 
   function updateFilters(patch) {
+    if (patch && typeof patch === 'object' && 'city' in patch) {
+      setSelection((previous) => ({ id: null, nonce: previous.nonce }));
+    }
     setFilters((previous) => ({
       ...previous,
       ...(typeof patch === 'function' ? patch(previous) : patch),
     }));
   }
 
+  function toggleArrayFilter(field, value) {
+    setFilters((previous) => {
+      const current = previous[field];
+      const next = current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value];
+      return { ...previous, [field]: next };
+    });
+  }
+
   const { savedIds, toggleSaved } = useSavedPlaces();
+  const {
+    collections,
+    createCollection,
+    renameCollection,
+    deleteCollection,
+    removePlaceFromCollection,
+    togglePlaceInCollection,
+  } = useCollections();
   const geo = useGeolocation();
   const markerRefs = useRef({});
+
+  const activeCollection =
+    collections.find((collection) => collection.id === activeCollectionId) ?? null;
+
+  const selectedCityConfig =
+    cities.find((city) => city.value === filters.city) ?? cities[0];
+
+  const cityPlaceCount = useMemo(() => {
+    if (filters.city === 'All') return places.length;
+    return places.filter((place) => (place.city || 'Kanpur') === filters.city).length;
+  }, [filters.city]);
 
   // "Nearest" only counts as active while we're locating or have a position;
   // if location was denied, fall back to the curated order.
@@ -43,9 +91,10 @@ export default function App() {
       : sortBy;
 
   const visiblePlaces = useMemo(() => {
-    const filtered = filterPlaces(places, filters, savedIds);
+    const collectionIds = activeCollection ? activeCollection.placeIds : null;
+    const filtered = filterPlaces(places, filters, savedIds, collectionIds);
     return sortPlaces(filtered, activeSort, geo.position);
-  }, [filters, savedIds, activeSort, geo.position]);
+  }, [filters, savedIds, activeCollection, activeSort, geo.position]);
 
   // Derived, so a selection that gets filtered out can never leave a stale highlight.
   const selectedPlace = visiblePlaces.find((place) => place.id === selection.id) ?? null;
@@ -53,18 +102,55 @@ export default function App() {
     ? { id: selectedPlace.id, coords: selectedPlace.coords, nonce: selection.nonce }
     : null;
 
-  function selectPlace(place) {
+  const detailPlace = useMemo(() => {
+    if (detailPlaceId == null) return null;
+    const fromVisible = visiblePlaces.find((place) => place.id === detailPlaceId);
+    if (fromVisible) return fromVisible;
+    const raw = places.find((place) => place.id === detailPlaceId);
+    if (!raw) return null;
+    return {
+      ...raw,
+      distance: geo.position ? distanceKm(geo.position, raw.coords) : null,
+    };
+  }, [detailPlaceId, visiblePlaces, geo.position]);
+
+  const targetPlace =
+    collectionsModal.targetPlaceId != null
+      ? places.find((place) => place.id === collectionsModal.targetPlaceId) ?? null
+      : null;
+
+  function openPlaceDetail(place) {
+    setSelection((previous) => ({ id: place.id, nonce: previous.nonce + 1 }));
+    setDetailPlaceId(place.id);
+  }
+
+  function focusMarkerOnly(place) {
     setSelection((previous) => ({ id: place.id, nonce: previous.nonce + 1 }));
   }
 
   function showOnMap(place) {
-    selectPlace(place);
+    setDetailPlaceId(null);
+    focusMarkerOnly(place);
     scrollToSection('map');
   }
 
   function toggleSavedFilter() {
+    setActiveCollectionId(null);
     updateFilters((previous) => ({ savedOnly: !previous.savedOnly }));
     scrollToSection('explore');
+  }
+
+  function selectCollectionFilter(collectionId) {
+    setActiveCollectionId(collectionId);
+    if (collectionId) {
+      updateFilters({ savedOnly: false, city: 'All' });
+      scrollToSection('explore');
+    }
+  }
+
+  function resetAllFilters() {
+    setActiveCollectionId(null);
+    setFilters(INITIAL_FILTERS);
   }
 
   function changeSort(value) {
@@ -75,8 +161,10 @@ export default function App() {
   }
 
   function pickVibe(vibe) {
+    setActiveCollectionId(null);
     updateFilters({
       category: vibe.category,
+      vibes: vibe.vibe ? [vibe.vibe] : [],
       savedOnly: false,
       ...(vibe.category === 'All' ? { query: '' } : {}),
     });
@@ -87,8 +175,10 @@ export default function App() {
     <div className="app-container">
       <Navbar
         savedCount={savedIds.length}
+        collectionsCount={collections.length}
         savedOnly={filters.savedOnly}
         onToggleSaved={toggleSavedFilter}
+        onOpenCollections={() => setCollectionsModal({ open: true, targetPlaceId: null })}
       />
 
       <Hero
@@ -103,36 +193,70 @@ export default function App() {
 
         <ExploreSection
           places={visiblePlaces}
-          query={filters.query}
-          savedOnly={filters.savedOnly}
-          category={filters.category}
-          onCategoryChange={(category) => updateFilters({ category })}
-          onClearSearch={() => updateFilters({ query: '' })}
-          onResetFilters={() =>
-            updateFilters({ query: '', category: 'All', savedOnly: false })
-          }
+          cityPlaceCount={cityPlaceCount}
+          filters={filters}
           sortBy={activeSort}
-          onSortChange={changeSort}
           locationStatus={geo.status}
           selectedId={selectedPlace?.id ?? null}
           savedIds={savedIds}
-          onSelect={selectPlace}
+          collections={collections}
+          activeCollection={activeCollection}
+          onUpdateFilters={updateFilters}
+          onToggleVibe={(vibe) => toggleArrayFilter('vibes', vibe)}
+          onToggleAmenity={(amenity) => toggleArrayFilter('amenities', amenity)}
+          onSortChange={changeSort}
+          onClearCollection={() => setActiveCollectionId(null)}
+          onResetFilters={resetAllFilters}
+          onSelect={openPlaceDetail}
           onToggleSave={toggleSaved}
           onShowOnMap={showOnMap}
+          onOpenCollect={(place) =>
+            setCollectionsModal({ open: true, targetPlaceId: place.id })
+          }
         />
 
         <MapSection
           places={visiblePlaces}
+          cityConfig={selectedCityConfig}
           selectedId={selectedPlace?.id ?? null}
           focus={focus}
           userPosition={geo.position}
           markerRefs={markerRefs}
-          onMarkerClick={selectPlace}
+          onMarkerClick={focusMarkerOnly}
+          onOpenDetail={openPlaceDetail}
           onShowInList={(place) => revealCard(place.id)}
         />
       </main>
 
       <Footer />
+
+      <PlaceDetailDrawer
+        place={detailPlace}
+        saved={detailPlace ? savedIds.includes(detailPlace.id) : false}
+        collections={collections}
+        onClose={() => setDetailPlaceId(null)}
+        onToggleSave={toggleSaved}
+        onToggleCollectionPlace={togglePlaceInCollection}
+        onCreateCollection={createCollection}
+        onExploreOnMap={showOnMap}
+      />
+
+      <CollectionsDrawer
+        isOpen={collectionsModal.open}
+        collections={collections}
+        allPlaces={places}
+        savedIds={savedIds}
+        activeCollectionId={activeCollectionId}
+        targetPlace={targetPlace}
+        onClose={() => setCollectionsModal({ open: false, targetPlaceId: null })}
+        onCreateCollection={createCollection}
+        onRenameCollection={renameCollection}
+        onDeleteCollection={deleteCollection}
+        onTogglePlaceInCollection={togglePlaceInCollection}
+        onRemovePlaceFromCollection={removePlaceFromCollection}
+        onSelectCollectionFilter={selectCollectionFilter}
+        onOpenPlaceDetail={openPlaceDetail}
+      />
     </div>
   );
 }
