@@ -128,6 +128,10 @@ export default function App() {
     setSelection((previous) => ({ id: place.id, nonce: previous.nonce + 1 }));
   }
 
+  function clearSelection() {
+    setSelection((previous) => ({ id: null, nonce: previous.nonce }));
+  }
+
   function showOnMap(place) {
     setDetailPlaceId(null);
     focusMarkerOnly(place);
@@ -218,11 +222,15 @@ export default function App() {
         <MapSection
           places={visiblePlaces}
           cityConfig={selectedCityConfig}
+          selectedPlace={selectedPlace}
           selectedId={selectedPlace?.id ?? null}
           focus={focus}
           userPosition={geo.position}
+          locationStatus={geo.status}
           markerRefs={markerRefs}
+          onLocateMe={geo.locate}
           onMarkerClick={focusMarkerOnly}
+          onClearSelection={clearSelection}
           onOpenDetail={openPlaceDetail}
           onShowInList={(place) => revealCard(place.id)}
         />

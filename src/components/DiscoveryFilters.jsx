@@ -12,6 +12,7 @@ const locationMessages = {
   loading: 'Finding you…',
   granted: 'Showing distances from where you are right now.',
   denied: 'Location is blocked for this site. Allow it in your browser settings, then try again.',
+  timeout: 'Location request timed out. Please try again.',
   unavailable: "Couldn't get your location. Check your connection or GPS and try again.",
   unsupported: "This browser can't share location, so sorting by distance isn't available.",
 };
@@ -172,7 +173,11 @@ export default function DiscoveryFilters({
         {locationMessage && (
           <span
             className={`location-note ${
-              locationStatus === 'denied' || locationStatus === 'unavailable' ? 'error' : ''
+              locationStatus === 'denied' ||
+              locationStatus === 'unavailable' ||
+              locationStatus === 'timeout'
+                ? 'error'
+                : ''
             }`}
             role="status"
           >
