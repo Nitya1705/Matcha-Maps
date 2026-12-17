@@ -105,23 +105,27 @@ export default function PlaceCard({
 
         <div className="card-bottom">
           <div className="card-actions">
-            <a
-              className="view-map-link"
-              href={directionsUrl(place.coords)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Get directions to ${place.name} (opens Google Maps)`}
-            >
-              Directions <span aria-hidden="true">↗</span>
-            </a>
+            {directionsUrl(place.coords) && (
+              <a
+                className="view-map-link"
+                href={directionsUrl(place.coords)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Get directions to ${place.name} (opens Google Maps)`}
+              >
+                Directions <span aria-hidden="true">↗</span>
+              </a>
+            )}
 
-            <button
-              type="button"
-              className="view-map-link view-map-btn"
-              onClick={() => onShowOnMap(place)}
-            >
-              Take me there <span aria-hidden="true">↗</span>
-            </button>
+            {place.coords && (
+              <button
+                type="button"
+                className="view-map-link view-map-btn"
+                onClick={() => onShowOnMap(place)}
+              >
+                Take me there <span aria-hidden="true">↗</span>
+              </button>
+            )}
 
             <button
               type="button"

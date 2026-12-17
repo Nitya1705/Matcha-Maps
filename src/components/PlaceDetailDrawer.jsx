@@ -234,22 +234,26 @@ function PlaceDetailContent({
           {saved ? '♥ Saved' : '♡ Save'}
         </button>
 
-        <a
-          className="drawer-btn secondary"
-          href={directionsUrl(place.coords)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Directions ↗
-        </a>
+        {directionsUrl(place.coords) && (
+          <a
+            className="drawer-btn secondary"
+            href={directionsUrl(place.coords)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Directions ↗
+          </a>
+        )}
 
-        <button
-          type="button"
-          className="drawer-btn primary"
-          onClick={() => onExploreOnMap(place)}
-        >
-          Explore on map ↗
-        </button>
+        {place.coords && (
+          <button
+            type="button"
+            className="drawer-btn primary"
+            onClick={() => onExploreOnMap(place)}
+          >
+            Explore on map ↗
+          </button>
+        )}
       </div>
     </div>
   );

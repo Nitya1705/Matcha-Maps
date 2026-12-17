@@ -202,6 +202,9 @@ export default function MapSection({
     setResetNonce((prev) => prev + 1);
   }
 
+  const mappablePlaces = places.filter(
+    (place) => Array.isArray(place.coords) && place.coords.length === 2,
+  );
   const errorMessage = !noticeDismissed ? MAP_LOCATION_MESSAGES[locationStatus] : null;
   const isLocating = locationStatus === 'loading';
 
@@ -281,10 +284,19 @@ export default function MapSection({
           </div>
         )}
 
-        {places.length === 0 && (
+        {mappablePlaces.length === 0 && (
           <div className="map-empty-banner" role="status">
-            No mapped places to display for{' '}
-            <strong>{cityConfig?.label || 'this selection'}</strong>.
+            {places.length > 0 ? (
+              <>
+                Places in <strong>{cityConfig?.label || 'this view'}</strong> do not have map
+                coordinates yet.
+              </>
+            ) : (
+              <>
+                No mapped places to display for{' '}
+                <strong>{cityConfig?.label || 'this selection'}</strong>.
+              </>
+            )}
           </div>
         )}
 
@@ -300,7 +312,11 @@ export default function MapSection({
           />
 
           <MapBackgroundEvents onBackgroundClick={onClearSelection} />
-          <FitToResults places={places} cityConfig={cityConfig} resetNonce={resetNonce} />
+          <FitToResults
+            places={mappablePlaces}
+            cityConfig={cityConfig}
+            resetNonce={resetNonce}
+          />
           <MapFocus focus={focus} markerRefs={markerRefs} />
           <UserLocationFocus
             userPosition={userPosition}
@@ -338,7 +354,7 @@ export default function MapSection({
             </>
           )}
 
-          {places.map((place) => {
+          {mappablePlaces.map((place) => {
             const isSelected = place.id === selectedId;
             return (
               <Marker

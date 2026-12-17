@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 
 import Navbar from './components/Navbar';
@@ -10,7 +10,8 @@ import Footer from './components/Footer';
 import PlaceDetailDrawer from './components/PlaceDetailDrawer';
 import CollectionsDrawer from './components/CollectionsDrawer';
 
-import { cities, places } from './data/places';
+import { fetchPlaceById } from './api/places';
+import { usePlacesData } from './hooks/usePlacesData';
 import { useSavedPlaces } from './hooks/useSavedPlaces';
 import { useCollections } from './hooks/useCollections';
 import { useGeolocation } from './hooks/useGeolocation';
@@ -34,11 +35,22 @@ export default function App() {
   // `nonce` bumps on every selection so the map re-centres even when the same place is picked twice.
   const [selection, setSelection] = useState({ id: null, nonce: 0 });
   const [detailPlaceId, setDetailPlaceId] = useState(null);
+  const [detailOverride, setDetailOverride] = useState(null);
   const [activeCollectionId, setActiveCollectionId] = useState(null);
   const [collectionsModal, setCollectionsModal] = useState({
     open: false,
     targetPlaceId: null,
   });
+
+  const {
+    places,
+    cities,
+    categories,
+    status: dataStatus,
+    source: dataSource,
+    error: dataError,
+    retry: retryDataLoad,
+  } = usePlacesData();
 
   function updateFilters(patch) {
     if (patch && typeof patch === 'object' && 'city' in patch) {
@@ -72,6 +84,24 @@ export default function App() {
   const geo = useGeolocation();
   const markerRefs = useRef({});
 
+  // Refresh selected place details from GET /api/cafes/{id} when connected to backend.
+  useEffect(() => {
+    if (detailPlaceId == null || dataSource !== 'api') return undefined;
+    const controller = new AbortController();
+
+    fetchPlaceById(detailPlaceId, { signal: controller.signal })
+      .then((freshPlace) => {
+        if (!controller.signal.aborted) {
+          setDetailOverride(freshPlace);
+        }
+      })
+      .catch(() => {
+        // Keep the already-loaded place record if detail refresh fails.
+      });
+
+    return () => controller.abort();
+  }, [detailPlaceId, dataSource]);
+
   const activeCollection =
     collections.find((collection) => collection.id === activeCollectionId) ?? null;
 
@@ -81,7 +111,7 @@ export default function App() {
   const cityPlaceCount = useMemo(() => {
     if (filters.city === 'All') return places.length;
     return places.filter((place) => (place.city || 'Kanpur') === filters.city).length;
-  }, [filters.city]);
+  }, [places, filters.city]);
 
   // "Nearest" only counts as active while we're locating or have a position;
   // if location was denied, fall back to the curated order.
@@ -94,7 +124,7 @@ export default function App() {
     const collectionIds = activeCollection ? activeCollection.placeIds : null;
     const filtered = filterPlaces(places, filters, savedIds, collectionIds);
     return sortPlaces(filtered, activeSort, geo.position);
-  }, [filters, savedIds, activeCollection, activeSort, geo.position]);
+  }, [places, filters, savedIds, activeCollection, activeSort, geo.position]);
 
   // Derived, so a selection that gets filtered out can never leave a stale highlight.
   const selectedPlace = visiblePlaces.find((place) => place.id === selection.id) ?? null;
@@ -104,15 +134,21 @@ export default function App() {
 
   const detailPlace = useMemo(() => {
     if (detailPlaceId == null) return null;
-    const fromVisible = visiblePlaces.find((place) => place.id === detailPlaceId);
-    if (fromVisible) return fromVisible;
-    const raw = places.find((place) => place.id === detailPlaceId);
-    if (!raw) return null;
+    const base =
+      (detailOverride?.id === detailPlaceId ? detailOverride : null) ||
+      visiblePlaces.find((place) => place.id === detailPlaceId) ||
+      places.find((place) => place.id === detailPlaceId);
+    if (!base) return null;
     return {
-      ...raw,
-      distance: geo.position ? distanceKm(geo.position, raw.coords) : null,
+      ...base,
+      distance:
+        base.distance != null
+          ? base.distance
+          : geo.position
+            ? distanceKm(geo.position, base.coords)
+            : null,
     };
-  }, [detailPlaceId, visiblePlaces, geo.position]);
+  }, [detailPlaceId, detailOverride, visiblePlaces, places, geo.position]);
 
   const targetPlace =
     collectionsModal.targetPlaceId != null
@@ -121,6 +157,7 @@ export default function App() {
 
   function openPlaceDetail(place) {
     setSelection((previous) => ({ id: place.id, nonce: previous.nonce + 1 }));
+    setDetailOverride(null);
     setDetailPlaceId(place.id);
   }
 
@@ -197,7 +234,14 @@ export default function App() {
 
         <ExploreSection
           places={visiblePlaces}
+          allPlacesCount={places.length}
           cityPlaceCount={cityPlaceCount}
+          cities={cities}
+          categories={categories}
+          dataStatus={dataStatus}
+          dataSource={dataSource}
+          dataError={dataError}
+          onRetryData={retryDataLoad}
           filters={filters}
           sortBy={activeSort}
           locationStatus={geo.status}

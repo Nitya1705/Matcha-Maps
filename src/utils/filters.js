@@ -54,7 +54,16 @@ export function filterPlaces(
         (value) => typeof value === 'string' && value.toLowerCase().includes(q),
       );
 
-    const matchesCategory = category === 'All' || place.category === category;
+    const categoryTarget = String(category ?? '').trim().toLowerCase();
+    const placeCategories = [
+      place.category,
+      ...(Array.isArray(place.categories) ? place.categories : []),
+    ];
+    const matchesCategory =
+      category === 'All' ||
+      placeCategories.some(
+        (item) => typeof item === 'string' && item.trim().toLowerCase() === categoryTarget,
+      );
 
     const placeVibes = Array.isArray(place.vibes) ? place.vibes : [];
     const matchesVibes =

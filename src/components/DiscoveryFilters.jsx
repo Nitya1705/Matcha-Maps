@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import {
   amenityOptions,
-  categories,
-  cities,
+  categories as defaultCategories,
+  cities as defaultCities,
   ratingOptions,
   sortOptions,
   vibeOptions,
@@ -19,6 +19,8 @@ const locationMessages = {
 
 export default function DiscoveryFilters({
   filters,
+  cities = defaultCities,
+  categories = defaultCategories,
   sortBy,
   locationStatus,
   activeCollection,
