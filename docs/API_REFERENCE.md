@@ -43,29 +43,49 @@ Query parameters:
 
 | Parameter | Type | Description |
 |---|---|---|
-| search | string | Search café name, city, description, or category |
-| city | string | Filter by city |
-| category | string | Filter by category |
-| sort_by | string | Sort by name or city |
+| search | string | Case-insensitive search across name, city, area, address, description, tag, categories, and vibes |
+| city | string | Filter by city (SQL-level, case-insensitive) |
+| category | string | Filter by category (SQL-level, case-insensitive) |
+| vibe | string | Filter by vibe tag (SQL-level, case-insensitive) |
+| verified_only | boolean | Filter to verified spots only (`false` by default) |
+| sort_by | string | Sort by `name`, `city`, or `id` (with stable `id` tie-breaker) |
+| limit | integer | Page size (`1`–`200`, default `50`) |
+| offset | integer | Zero-based pagination offset (default `0`) |
 
 Example:
 
-/api/cafes?city=Delhi
+/api/cafes?city=Kanpur&limit=10&offset=0
 
 Response:
 
 {
-  "total": 2,
+  "total": 9,
+  "limit": 10,
+  "offset": 0,
   "cafes": [
     {
       "id": 1,
-      "name": "The Matcha Room",
-      "city": "Delhi",
-      "address": "Demo address, Delhi",
-      "categories": ["matcha", "study-friendly"],
-      "description": "A calm corner for matcha lovers.",
-      "price_range": "₹₹",
-      "rating": null
+      "slug": "the-hazelnut-factory",
+      "name": "The Hazelnut Factory",
+      "city": "Kanpur",
+      "area": "Civil Lines, Kanpur",
+      "address": "Civil Lines, Kanpur",
+      "latitude": 26.47834990085343,
+      "longitude": 80.34786768895468,
+      "coords": [26.47834990085343, 80.34786768895468],
+      "categories": ["Cafe"],
+      "vibes": ["Solo date", "Coffee dates", "Weekend outings"],
+      "tag": "THE MATCHA GIRL",
+      "description": "Matcha, slow mornings and main-character energy.",
+      "image_url": "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=800&q=85",
+      "gallery": [],
+      "opening_hours": null,
+      "price_range": null,
+      "amenities": null,
+      "rating": null,
+      "is_verified": true,
+      "created_at": "2026-12-15T04:30:00Z",
+      "updated_at": "2026-12-15T04:30:00Z"
     }
   ]
 }
@@ -139,19 +159,44 @@ Response:
 | 422 | Request validation error |
 | 500 | Internal server error |
 
-## 10. Running the Backend
+## 10. Running the Backend & Migrations
 
-Open PowerShell and navigate to the backend directory:
+Navigate to the backend directory:
 
+```bash
 cd backend
+```
 
-Install dependencies:
+Create a virtual environment and install dependencies:
 
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+Configure `backend/.env` from `backend/.env.example`, then run database migrations:
+
+```bash
+# Fresh database:
+alembic upgrade head
+
+# Existing database that already created the initial `cafes` table before Alembic:
+alembic stamp 0001_initial_cafes_table
+alembic upgrade head
+
+# Rollback the schema extension without deleting legacy rows:
+alembic downgrade 0001_initial_cafes_table
+
+# Seed verified Kanpur places + sample multi-city records (idempotent):
+python seed_data.py
+```
 
 Start the development server:
 
+```bash
 python -m uvicorn app.main:app --reload
+```
 
 The API will be available at:
 
